@@ -803,7 +803,7 @@ button,[role=button],.k-btn{-webkit-user-select:none;user-select:none;-webkit-to
 .k-aff-lead{margin:0 0 6px;font-size:14px;line-height:1.6;color:#3d3427}
 .k-aff-item{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px dashed #e4d8c4}
 .k-aff-h+.k-aff-item,.k-aff>.k-aff-item:first-child{border-top:0}
-.k-aff-img{flex:none;display:block;width:88px;height:88px;border-radius:4px;background:#fff;overflow:hidden;line-height:0}
+.k-aff-img{flex:none;display:block;width:104px;height:104px;border-radius:4px;background:#fff;overflow:hidden;line-height:0}
 .k-aff-img img{width:100%;height:100%;object-fit:contain;display:block;margin:0;border:0}
 .k-aff-txt{flex:1;min-width:0;font-size:14px;line-height:1.5;color:#3d3427}
 .k-aff-txt b{display:block;font-size:15px;line-height:1.4;color:#2b231d}
@@ -830,7 +830,7 @@ button,[role=button],.k-btn{-webkit-user-select:none;user-select:none;-webkit-to
 .k-aff-scroll .k-aff-btns{flex-direction:column}
 .k-aff .k-aff-scroll .k-aff-btns>a[href]{flex:none;min-width:0}
 .k-aff-hint{margin:0;font-size:14px;color:#5b5047}
-@media (max-width:360px){.k-aff-img{width:72px;height:72px}}
+@media (max-width:360px){.k-aff-img{width:84px;height:84px}}
 @media print{.k-aff{display:none}}
 
 /* =====================================================================
