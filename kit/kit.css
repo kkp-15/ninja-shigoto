@@ -788,13 +788,13 @@ button,[role=button],.k-btn{-webkit-user-select:none;user-select:none;-webkit-to
 /* ===== 商品カード（アフィリエイト・2026-11-26）=====
    すでに貼ってあるアフィリのリンクを「楽天の商品画像＋商品名＋1行＋ボタン」のカードにする。手本は砦の /block/ と年末ゲーム記事のマリオ花札。
    約束: PR の表記を必ず出す／画像は楽天の商品画像（thumbnail.image.rakuten.co.jp・Amazon の画像は直接読まない）／値段は書かない／
-         楽天＝赤い「楽天で見る」、Amazon＝白い「Amazonで探す」（文字だけ）。クリックは kit.js が gtag('event','toride_click') を送る。
+         楽天＝赤い「楽天で見る」、Amazon＝橙の「Amazonで見る」（CSSで先頭に）。クリックは kit.js が gtag('event','toride_click') を送る。
    <aside class="k-aff" data-zone="affiliate_ito_compare">
      <p class="k-aff-h"><span class="k-aff-pr">PR</span>見出し</p>
      <div class="k-aff-item">
        <a class="k-aff-img" href="楽天のリンク" target="_blank" rel="nofollow sponsored noopener" data-store="rakuten" data-item="rainbow"><img src="https://thumbnail.image.rakuten.co.jp/@0_mall/…jpg?_ex=200x200" width="88" height="88" loading="lazy" alt="商品の箱"></a>
        <div class="k-aff-txt"><b>商品名</b><span class="k-aff-desc">1行の説明</span>
-         <div class="k-aff-btns"><a class="k-aff-rakuten" href="…" …>楽天で見る</a><a class="k-aff-amazon" href="…" …>Amazonで探す</a></div></div>
+         <div class="k-aff-btns"><a class="k-aff-rakuten" href="…" …>楽天で見る</a><a class="k-aff-amazon" href="…" …>Amazonで見る</a></div></div>
      </div>
    </aside> */
 .k-aff{border:1px solid #d9cbb5;border-radius:6px;padding:8px 10px 10px;margin:14px 0 18px;background:#fffdf8;color:#3d3427;text-align:left}
@@ -811,6 +811,8 @@ button,[role=button],.k-btn{-webkit-user-select:none;user-select:none;-webkit-to
 .k-aff-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .k-aff .k-aff-btns>a[href]{flex:1 1 96px;min-width:fit-content;font-family:var(--k-head);min-height:44px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:0 6px;font-size:14px;font-weight:700;line-height:1.2;border:1.5px solid #3d3427;border-radius:6px;color:#3d3427!important;background:#fff!important;text-decoration:none!important;text-decoration-line:none!important;white-space:nowrap;box-shadow:none;text-shadow:none;letter-spacing:0}
 .k-aff .k-aff-btns>a.k-aff-rakuten[href]{background:#bf0000!important;border-color:#bf0000;color:#fff!important}
+/* Amazon は橙の地で先頭に（7〜9月に収益が出ていた形。2026-11-29 ユーザー指定）。HTMLの並びは楽天→Amazonのままでよい */
+.k-aff .k-aff-btns>a.k-aff-amazon[href]{order:-1;background:#ffa41c!important;border-color:#e88b00;color:#0f1111!important}
 .k-aff .k-aff-btns>a[href]::after,.k-aff .k-aff-btns>a[href]::before{content:none}
 .k-aff a.k-aff-img[href]{text-decoration:none!important;border:0}
 .k-aff-note{margin:6px 0 0;font-size:14px;line-height:1.5;color:#5b5047}
@@ -830,3 +832,75 @@ button,[role=button],.k-btn{-webkit-user-select:none;user-select:none;-webkit-to
 .k-aff-hint{margin:0;font-size:14px;color:#5b5047}
 @media (max-width:360px){.k-aff-img{width:72px;height:72px}}
 @media print{.k-aff{display:none}}
+
+/* =====================================================================
+   2026-11-27 録画モード（k-rec・?rec=1）。画面録画してインスタに載せやすい縦9:16の画面
+   手本はマッスルタイピング（90712ed）。kit.js の KKit.rec が <html data-k-rec> を付ける。使い方は README の「録画モード」
+   <body> の直下に <div class="k-rec-stage"> を1つ置き、録画モードの場面はその中にサイトごとに書く。
+   録画モードでは body の直下の .k-rec-stage 以外（広告・説明・フッター）を消す。外側は黒、PC では中央に 9:16 の枠。
+   安全地帯（インスタの表示に隠れる所）: 上 --k-rec-top 14% ／ 下 --k-rec-bottom 20% ／ 右端 --k-rec-right 12%。大事な字はここに置かない
+   ===================================================================== */
+.k-rec-only{display:none!important}
+.k-rec-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;font-size:14px;font-weight:700;color:var(--k-sumi);text-decoration:underline;text-decoration-color:var(--k-orange);text-underline-offset:4px}
+.k-rec-link-note{margin:0;font-size:14px;color:var(--k-text-2,#5b5047)}
+html[data-k-rec] .k-rec-link,html[data-k-rec] .k-rec-link-note,html[data-k-rec] .k-rec-hide{display:none!important}
+html[data-k-rec] .k-rec-only{display:revert!important}
+/* 枠を置いていないページ（下層ページなど）に ?rec=1 が付いても白紙にしないよう、.k-rec-stage があるときだけ */
+html[data-k-rec]:has(>body>.k-rec-stage),html[data-k-rec] body:has(>.k-rec-stage){height:100%;overflow:hidden;overscroll-behavior:none}
+html[data-k-rec] body:has(>.k-rec-stage){margin:0;padding:0;background:#000!important}
+html[data-k-rec] body:has(>.k-rec-stage)>*:not(.k-rec-stage):not(script):not(style):not(noscript){display:none!important}
+.k-rec-stage{display:none}
+html[data-k-rec] .k-rec-stage{
+  --k-rec-top:14cqh;--k-rec-bottom:20cqh;--k-rec-right:12cqw;--k-rec-side:5cqw;
+  --k-rec-out:2px 2px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,0 2px 0 #000,2px 0 0 #000,0 -2px 0 #000,-2px 0 0 #000;
+  display:block;position:fixed;inset:0;margin:auto;box-sizing:border-box;
+  width:min(100vw,calc(100dvh * 9 / 16));height:min(100dvh,calc(100vw * 16 / 9));
+  container-type:size;overflow:hidden;background:var(--k-kinari);color:var(--k-sumi);
+  font-family:var(--k-body,"M PLUS Rounded 1c",sans-serif);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+/* 安全地帯の中だけを使う入れ物（上14%・下20%・右12%をあける）。スマホのキーボードが出たら下をその分あける */
+.k-rec-safe{position:absolute;top:var(--k-rec-top);left:var(--k-rec-side);right:var(--k-rec-right);bottom:max(var(--k-rec-bottom),var(--k-rec-kb,0px));display:flex;flex-direction:column;min-height:0}
+/* 太字＋黒ふち（字の上に白か金）。録画を縮めて見ても読める */
+.k-rec-big{font-family:var(--k-bold,"RocknRoll One",sans-serif);font-weight:400;color:#fff;text-shadow:var(--k-rec-out);line-height:1.15;letter-spacing:.02em}
+/* はじめの見出し（KKit.rec.title）。上14%の下に帯で1.8秒 */
+.k-rec-title{position:absolute;left:0;right:0;top:var(--k-rec-top);height:24cqh;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(31,26,23,.78);pointer-events:none;animation:k-rec-title 1.8s ease-out forwards}
+.k-rec-title b{font-family:var(--k-bold,"RocknRoll One",sans-serif);font-weight:400;font-size:9cqw;line-height:1.15;color:#ffd27a;text-shadow:var(--k-rec-out);white-space:nowrap}
+.k-rec-title span{margin-top:.8cqh;font-size:4.4cqw;font-weight:800;color:#fff;text-shadow:var(--k-rec-out)}
+@keyframes k-rec-title{0%{opacity:0;transform:scale(.85)}12%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+/* 終わりのサイト名（結果の下・下20%より上に置く） */
+.k-rec-credit{display:block;text-align:center;font-size:2.1cqh;font-weight:800;letter-spacing:.03em;color:var(--k-sumi)}
+.k-rec-credit small{display:block;font-size:1.7cqh;font-weight:700;color:var(--k-text-2,#5b5047)}
+/* ふつうの画面に戻る（スタートの場面だけに置く。録画中の画面には出さない） */
+.k-rec-exit{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 3cqw;font-size:max(14px,3.4cqw);font-weight:700;color:var(--k-sumi);text-decoration:underline;text-decoration-color:var(--k-orange);text-underline-offset:4px}
+/* 確かめ用（?recguide=1）: 隠れる所を赤く */
+.k-rec-guide{position:absolute;inset:0;z-index:999;pointer-events:none}
+.k-rec-guide i{position:absolute;background:rgba(255,0,0,.22)}
+.k-rec-guide .t{left:0;right:0;top:0;height:var(--k-rec-top)}
+.k-rec-guide .b{left:0;right:0;bottom:0;height:var(--k-rec-bottom)}
+.k-rec-guide .r{right:0;top:var(--k-rec-top);bottom:var(--k-rec-bottom);width:var(--k-rec-right)}
+@media (prefers-reduced-motion:reduce){.k-rec-title{animation:k-rec-title-still 1.8s step-end forwards}}
+@keyframes k-rec-title-still{0%,99%{opacity:1}100%{opacity:0}}
+
+/* ===== 録画モードの見せ方（2026-11-28〜）: 背景の絵・女の子のひとこと・しめの札 =====
+   背景: <div class="k-rec-stage" data-rec-bg="img/rec-bg.webp"> と書くと、kit.js が --k-rec-bg に入れる。
+         絵は上14%・下20%（インスタに隠れる所）にそのまま見え、まん中は生成りの幕で薄めて字を読みやすくする。
+         絵は画像のAI（Gemini）に描いてもらう。文字・数字・ロゴなし・縦9:16・まん中は空けてもらう。
+   KKit.rec.cheer(枠, { pose:'clap'|'wow'|'wave'|'guts', say:'ぴったり！', ms }) 看板の女の子が左下から出てひとこと（既定2.4秒）
+   KKit.rec.end(枠, { name, sub, url })  しめの札（サイト名・ひとこと・URL・無料登録なし）。押すと消える */
+html[data-k-rec] .k-rec-stage[data-rec-bg]{background:var(--k-kinari) var(--k-rec-bg) center/cover no-repeat}
+html[data-k-rec] .k-rec-stage[data-rec-bg]::before{content:"";position:absolute;left:0;right:0;top:var(--k-rec-top);bottom:var(--k-rec-bottom);background:linear-gradient(to bottom,rgba(255,247,232,.55),rgba(255,247,232,.93) 7%,rgba(255,247,232,.93) 93%,rgba(255,247,232,.55));pointer-events:none;z-index:0}
+html[data-k-rec] .k-rec-stage[data-rec-bg]>*:not(.k-rec-cheer):not(.k-rec-end):not(.k-rec-title):not(.k-rec-guide){z-index:1}
+.k-rec-cheer{position:absolute;left:var(--k-rec-side);bottom:calc(var(--k-rec-bottom) + 1cqh);z-index:40;display:flex;align-items:flex-end;gap:1cqw;pointer-events:none;animation:k-rec-cheer var(--k-rec-cheer-ms,2.4s) ease-out forwards}
+.k-rec-cheer i{display:block;width:26cqw;aspect-ratio:240/298;background:url(img/rec-girl-clap.webp) bottom/contain no-repeat;filter:drop-shadow(0 .4cqh 0 rgba(31,26,23,.25))}
+.k-rec-cheer[data-pose="wow"] i{aspect-ratio:240/256;background-image:url(img/rec-girl-wow.webp)}
+.k-rec-cheer[data-pose="wave"] i{aspect-ratio:240/395;background-image:url(img/rec-girl-wave.webp)}
+.k-rec-cheer[data-pose="guts"] i{aspect-ratio:240/278;background-image:url(img/rec-girl-guts.webp)}
+.k-rec-cheer b{margin-bottom:14cqw;padding:1.2cqh 3.2cqw;border:3px solid var(--k-sumi);border-radius:4cqw 4cqw 4cqw 0;background:#fff;font-family:var(--k-bold,"RocknRoll One",sans-serif);font-weight:400;font-size:6.2cqw;line-height:1.2;color:var(--k-sumi);white-space:nowrap;box-shadow:0 .5cqh 0 var(--k-orange,#e8742a)}
+@keyframes k-rec-cheer{0%{opacity:0;transform:translateY(12cqh)}12%{opacity:1;transform:translateY(-1cqh)}18%{transform:translateY(0)}85%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(4cqh)}}
+.k-rec-end{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6cqh;padding:var(--k-rec-top) var(--k-rec-right) var(--k-rec-bottom) var(--k-rec-side);box-sizing:border-box;background:rgba(31,26,23,.86);text-align:center;cursor:pointer;animation:k-rec-end .5s ease-out both}
+.k-rec-end i{display:block;width:30cqw;aspect-ratio:240/395;background:url(img/rec-girl-wave.webp) bottom/contain no-repeat}
+.k-rec-end b{font-family:var(--k-bold,"RocknRoll One",sans-serif);font-weight:400;font-size:8.6cqw;line-height:1.15;color:#ffd27a;text-shadow:var(--k-rec-out)}
+.k-rec-end span{font-size:4.6cqw;font-weight:800;color:#fff;line-height:1.4}
+.k-rec-end u{display:inline-block;margin-top:.6cqh;padding:1cqh 4cqw;border-radius:99px;background:#fff;color:var(--k-sumi);font-size:4.6cqw;font-weight:800;text-decoration:none}
+.k-rec-end small{font-size:3.6cqw;font-weight:700;color:#f3e6cf}
+@keyframes k-rec-end{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.k-rec-cheer{animation:k-rec-title-still var(--k-rec-cheer-ms,2.4s) step-end forwards}.k-rec-end{animation:none}}

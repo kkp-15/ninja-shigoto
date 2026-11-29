@@ -8,6 +8,7 @@
    - 演出の部品: KKit.fx.slash（札を刀で斬る）・KKit.fx.shuriken（手裏剣が飛んできて刺さる）。下の fxParts を見る
    - 配信の土台（2026-10-21〜）: KKit.stream / KKit.live / KKit.openView / KKit.view / KKit.resume / KKit.twice / KKit.fitText / KKit.streamTitle。下の streamParts を見る。
      読み込み時に使うページは kit.js を defer なしで <head> に置く（本体の script より先に KKit が要るため）
+   - 録画モード（2026-11-27〜）: KKit.rec。?rec=1 でインスタ用の縦9:16画面。下の recParts を見る
    - 遊びの部品（2026-10-22〜）: KKit.die（サイコロ）・KKit.wheel（ルーレット盤）・KKit.gateArt（ゲートの絵・canvas 用）。下の gameParts を見る
    動きを減らす設定（prefers-reduced-motion）では、季節と部品の手伝い以外は何もしない（演出の部品は動かさずに、すぐ結果の合図だけ出す）。 */
 (function () {
@@ -18,6 +19,7 @@
   if (season) root.setAttribute('data-k-season', season);
 
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  recParts();
   fxParts();
   helpers();
   streamParts();
@@ -180,8 +182,9 @@
        - 音色はやわらかい三角波・正弦波だけ（矩形波・のこぎり波は耳に刺さるので使わない）。最後に軽いコンプレッサーで割れを防ぐ
        - 大きさは控えめ。終わりの合図（alarm）だけ少し大きい。画面が裏に回っているときは鳴らさない
        - 鳴らすかどうか（オン・オフの切り替え・配信モードの扱い）は各サイトで決める。ここは鳴らすだけ
-       種類: tap（軽く押した）・pick（選んだ）・flip（めくった）・close（閉じた）・land（置いた）・tick（時計の1秒）・last（最後の数秒）
-             cd（3・2・1）・reveal（答えが出る）・win（成功・ファンファーレ）・miss（失敗。下がる3音・やさしく）・alarm（時間切れ）・drum（ドラムロール） */
+       種類: tap（軽く押した）・pick（選んだ）・flip（めくった）・close（閉じた）・land（置いた。{ size: 1〜5 } で音程）・tick（時計の1秒）・last（最後の数秒）
+             cd（3・2）・go（スタート）・ok（正解。{ step: 続けて正解した数 } で1段ずつ上がる）・ng（はずれ・短い）・reveal（答えが出る）
+             win（成功・ファンファーレ）・miss（失敗。集まり用の笑える下がり音）・lose（負け。オルゴールでやさしく）・alarm（時間切れ）・drum（ドラムロール） */
     var AC = null, OUT = null, VERB = null, NOISE = null;
     // 2026-11-24 作り直し: 1音の「ピッ」をやめ、響き（ホールの残響）・木の打楽器・ベル・金管の和音・シンバルを重ねる。音のファイルは使わない
     function ac() {
@@ -250,33 +253,59 @@
       lp.type = 'lowpass'; lp.frequency.setValueAtTime(1400, t); lp.frequency.exponentialRampToValueAtTime(500, t + dur); lp.Q.value = 2;
       env(g, t, 0.03, vol, dur); o.connect(lp); lp.connect(g); dest(g, 0.4); o.start(t); lfo.start(t); o.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
     }
+    // 2026-11-29 聞き比べ（A木琴とベル・Bは和・Cポップ・Dオルゴール）から音ごとに選んだ組み合わせ。
+    //   よく鳴る音は短く小さく、毎回少し音程を揺らす（耳が疲れない）／ドスンにはスマホで聞こえる200〜400Hzを足す／めったに鳴らない勝ちの音が一番大きい
+    //   tap・pick・cd・go＝C（ポコッ） flip・tick・land・ok・ng・miss・reveal・win＝A（木琴とベル） lose＝D（オルゴール）
+    function jit(f, r) { return f * (1 + (Math.random() * 2 - 1) * (r || 0.03)); }
+    // ポコッ（一瞬音程が上がる丸い音）
+    function pop(f, t0, vol, up, dur, wet) {
+      var t = T(t0), o = AC.createOscillator(), g = AC.createGain(); dur = dur || 0.07;
+      o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * (up || 1.9), t + dur * 0.6);
+      env(g, t, 0.003, vol, dur); o.connect(g); dest(g, wet == null ? 0.1 : wet); o.start(t); o.stop(t + dur + 0.05);
+    }
+    function sparkle(t0, vol, n) { for (var i = 0; i < (n || 5); i++) tone(jit(2600 + Math.random() * 2400, 0.02), t0 + i * 0.045, 0.25, vol, [[1, 1, 0.25]], 0.5); }
+    // オルゴールの1音
+    function box(f, t0, vol, dur) { tone(f, t0, dur || 1.4, vol, [[1, 1, dur || 1.4], [3.01, 0.18, 0.4], [5.6, 0.06, 0.15]], 0.5); }
+    // やわらかい矩形波（はずれの短い音）
+    function soft(f, t0, dur, vol, wet) {
+      var t = T(t0), o = AC.createOscillator(), lp = AC.createBiquadFilter(), g = AC.createGain();
+      o.type = 'square'; o.frequency.setValueAtTime(f, t); lp.type = 'lowpass'; lp.frequency.value = 1600; lp.Q.value = 0.5;
+      env(g, t, 0.006, vol, dur); o.connect(lp); lp.connect(g); dest(g, wet || 0.15); o.start(t); o.stop(t + dur + 0.05);
+    }
+    var PENTA = [523, 587, 659, 784, 880, 1047], LAND = [523, 587, 659, 784, 880];
     var SFX = {
-      tap:    function (v) { tone(1600, 0, 0.09, 0.09 * v, WOOD, 0.15); noise(0, 0.02, 0.03 * v, 'highpass', 4000); },
-      pick:   function (v) { marimba(784, 0, 0.16 * v); marimba(1175, 0.07, 0.13 * v); },
-      flip:   function (v) { noise(0, 0.16, 0.09 * v, 'bandpass', 900, 1.2, 0.2, 5200); marimba(1047, 0.08, 0.12 * v); },
-      close:  function (v) { marimba(1175, 0, 0.11 * v); marimba(784, 0.07, 0.1 * v); },
-      land:   function (v) { thump(170, 70, 0, 0.22, 0.32 * v); tone(880, 0, 0.1, 0.05 * v, WOOD, 0.2); },
-      tick:   function (v) { tone(1400, 0, 0.08, 0.07 * v, WOOD, 0.1); },
-      last:   function (v) { tone(1900, 0, 0.1, 0.1 * v, WOOD, 0.2); tone(950, 0, 0.1, 0.05 * v, WOOD, 0.2); },
-      cd:     function (v) { bell(523, 0, 0.16 * v, 1.0); thump(110, 55, 0, 0.3, 0.25 * v); },
-      reveal: function (v) { noise(0, 0.5, 0.05 * v, 'highpass', 3000, 0.7, 0.6, 9000); [784, 988, 1175, 1568].forEach(function (f, i) { bell(f, 0.05 + i * 0.07, 0.09 * v, 1.4); }); },
+      tap:    function (v) { pop(jit(700), 0, 0.12 * v, 1.6, 0.04, 0); },
+      pick:   function (v) { pop(jit(900), 0, 0.15 * v, 1.9, 0.07); },
+      flip:   function (v) { noise(0, 0.11, 0.07 * v, 'bandpass', 1200, 1.4, 0.1, 4800); marimba(jit(1319, 0.02), 0.06, 0.09 * v, 0.25); },
+      close:  function (v) { pop(jit(1100), 0, 0.1 * v, 0.6, 0.06, 0.05); },
+      // land: o.size（1〜5）でマス数ごとに音が上がる。指定なしは真ん中
+      land:   function (v, o) { var sz = Math.max(1, Math.min(5, (o && o.size) || 3)); noise(0, 0.015, 0.09 * v, 'bandpass', jit(1500, 0.06), 1.5); thump(jit(380, 0.04), 200, 0, 0.09, 0.22 * v, 0); tone(jit(700, 0.03), 0, 0.07, 0.07 * v, WOOD, 0); marimba(LAND[sz - 1], 0.04, (0.1 + sz * 0.012) * v, 0.3); },
+      tick:   function (v) { tone(jit(1350, 0.015), 0, 0.05, 0.06 * v, WOOD, 0); },
+      last:   function (v) { tone(jit(1900, 0.01), 0, 0.07, 0.09 * v, WOOD, 0.1); tone(950, 0, 0.07, 0.05 * v, WOOD, 0.1); },
+      cd:     function (v) { pop(660, 0, 0.16 * v, 1.4, 0.1, 0.1); },
+      go:     function (v) { pop(1320, 0, 0.2 * v, 1.4, 0.25, 0.3); sparkle(0.05, 0.035 * v, 5); },
+      // ok: 正解。o.step（0〜）で続けて正解した数を渡すと、ペンタトニックで1段ずつ上がる（6で1周）
+      ok:     function (v, o) { var k = o && o.step != null ? ((o.step % 6) + 6) % 6 : 0, f = PENTA[k]; bell(f * 2, 0, 0.16 * v, 0.55, 0.35); bell(f * 2 * 1.26, 0.08, 0.15 * v, 0.7, 0.4); marimba(f, 0, 0.08 * v, 0.2); },
+      ng:     function (v) { soft(392, 0, 0.1, 0.07 * v); soft(311, 0.11, 0.16, 0.07 * v); },
+      reveal: function (v) { noise(0, 0.35, 0.04 * v, 'highpass', 4000, 0.7, 0.5, 10000); [1047, 1319, 1568].forEach(function (f, i) { bell(f, 0.04 + i * 0.07, 0.09 * v, 1.1, 0.6); }); },
       win:    function (v) {
-        thump(150, 60, 0, 0.35, 0.35 * v);
-        brass([392, 523, 659], 0, 0.16, 0.22 * v); brass([392, 523, 659], 0.17, 0.16, 0.22 * v); brass([523, 659, 784, 1047], 0.34, 1.0, 0.3 * v);
-        noise(0.34, 1.6, 0.07 * v, 'highpass', 6000, 0.5, 0.5);
-        [1568, 2093, 2637, 3136].forEach(function (f, i) { bell(f, 0.45 + i * 0.08, 0.05 * v, 1.2); });
+        thump(320, 160, 0, 0.25, 0.25 * v, 0.1);
+        brass([392, 523, 659], 0, 0.13, 0.22 * v); brass([440, 587, 698], 0.14, 0.13, 0.22 * v); brass([523, 659, 784, 1047], 0.28, 0.9, 0.3 * v);
+        noise(0.28, 1.0, 0.05 * v, 'highpass', 6500, 0.5, 0.45);
+        [2093, 2637, 3136].forEach(function (f, i) { bell(f, 0.36 + i * 0.07, 0.045 * v, 0.9); });
       },
-      miss:   function (v) { slide(392, 370, 0, 0.32, 0.12 * v); slide(370, 349, 0.36, 0.32, 0.12 * v); slide(349, 262, 0.72, 0.9, 0.13 * v); },
+      miss:   function (v) { slide(392, 370, 0, 0.18, 0.1 * v); slide(349, 262, 0.22, 0.55, 0.11 * v); },
+      lose:   function (v) { [1319, 1175, 1047, 784].forEach(function (f, i) { box(f, i * 0.22, 0.07 * v, i === 3 ? 1.6 : 0.8); }); },
       alarm:  function (v) { [0, 0.42, 0.84].forEach(function (t) { bell(988, t, 0.22 * v, 0.9, 0.5); bell(1319, t, 0.08 * v, 0.6, 0.5); }); },
       drum:   function (v) {
         var t = 0, n = 26;
-        for (var k = 0; k < n; k++) { var a = 0.025 + 0.11 * (k / n); noise(t, 0.07, a * v, 'bandpass', 1800, 0.8, 0.2); thump(220, 160, t, 0.06, a * 0.6 * v, 0); t += Math.max(0.035, 0.09 - k * 0.003); }
-        thump(140, 55, t, 0.4, 0.4 * v, 0.3); noise(t, 1.2, 0.08 * v, 'highpass', 5000, 0.5, 0.5);
+        for (var k = 0; k < n; k++) { var a = 0.025 + 0.11 * (k / n); noise(t, 0.07, a * v, 'bandpass', 1800, 0.8, 0.2); thump(320, 200, t, 0.06, a * 0.6 * v, 0); t += Math.max(0.035, 0.09 - k * 0.003); }
+        thump(260, 120, t, 0.4, 0.4 * v, 0.3); noise(t, 1.2, 0.08 * v, 'highpass', 5000, 0.5, 0.5);
       }
     };
     K.sfx = function (kind, o) {
       if (document.hidden || !SFX[kind]) return;
-      try { if (!ac()) return; SFX[kind]((o && o.vol) || 1); } catch (e) {}
+      try { if (!ac()) return; SFX[kind]((o && o.vol) || 1, o || {}); } catch (e) {}
     };
     // iPhone は「最初に触った時」に音の準備をしないと、あとで鳴らない。1回だけ起こしておく
     ['pointerdown', 'keydown'].forEach(function (ev) {
@@ -296,6 +325,113 @@
       });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', auto); else auto();
+  }
+
+  /* ===== 録画モード（2026-11-27〜・手本はマッスルタイピング 90712ed） =====
+     ?rec=1 で入る。画面録画してインスタ（リール・ストーリーズ）に載せやすい縦9:16の画面にする。
+     kit.js を読んだ時点で判定して <html data-k-rec> を付ける（広告の判定より前に kit.js を defer なしで読む）。
+     KKit.rec.on                 録画モードか
+     KKit.rec.noAds()            広告を読まないか（録画モードなら true）。KKit.stream.noAds() も録画モードでは true
+     KKit.rec.ga()               GA4 は rec_mode のイベントを1回だけ送り、そのあとの gtag は何もしない。
+                                 kit.js を読んだときに window.gtag があれば自動で呼ぶ（GA4 のあとに kit.js を置く）
+     KKit.rec.title(枠, { big, sub, ms })  はじめの見出し（何のゲームか1〜2秒で分かる。既定1.8秒で消える）
+     KKit.rec.exitUrl()          rec を外した URL（a.k-rec-exit の href は自動でこれになる＝「ふつうの画面に戻る」）
+     KKit.rec.kb()               スマホのキーボードの高さを --k-rec-kb に入れ直す（visualViewport。自動で追う）
+     KKit.rec.cheer(枠, { pose, say, ms })  看板の女の子が左下から出てひとこと（pose: clap・wow・wave・guts）
+     KKit.rec.end(枠, { name, sub, url, note })   しめの札（押すと消える・note は下の小さい字＝英語版用）。結果のあと「もう1回」と並べて出す
+     <div class="k-rec-stage" data-rec-bg="…webp">  背景の絵（上下の隠れる所に見え、まん中は幕で薄める）
+     ?rec=1&recguide=1           インスタに隠れる所（上14%・下20%・右端12%）を赤く塗って確かめる
+     配信モード（KKit.stream）とは別物。録画モードの間は配信モードに入らない（覚えた配信モードは消さない）。 */
+  function recParts() {
+    var K = window.KKit = window.KKit || {};
+    var q = location.search;
+    var R = K.rec = {
+      on: /[?&]rec=1(&|$)/.test(q),
+      guide: /[?&]recguide=1(&|$)/.test(q),
+      noAds: function () { return R.on; },
+      ga: function () {
+        if (!R.on || R._ga) return;
+        if (typeof window.gtag !== 'function') return;
+        R._ga = true;
+        try { window.gtag('event', 'rec_mode', { page_path: location.pathname }); } catch (e) {}
+        window.gtag = function () {};
+      },
+      exitUrl: function () {
+        try {
+          var u = new URL(location.href);
+          u.searchParams.delete('rec'); u.searchParams.delete('recguide'); u.hash = '';
+          return u.pathname + u.search;
+        } catch (e) { return location.pathname; }
+      },
+      title: function (box, o) {
+        o = o || {}; box = typeof box === 'string' ? document.querySelector(box) : box;
+        if (!box) return null;
+        var old = box.querySelector('.k-rec-title'); if (old) old.remove();
+        var t = document.createElement('div');
+        t.className = 'k-rec-title'; t.setAttribute('aria-hidden', 'true');
+        var b = document.createElement('b'); b.textContent = o.big || ''; t.appendChild(b);
+        if (o.sub) { var s = document.createElement('span'); s.textContent = o.sub; t.appendChild(s); }
+        box.appendChild(t);
+        setTimeout(function () { if (t.parentNode) t.remove(); }, o.ms || 1800);
+        return t;
+      },
+      cheer: function (box, o) {
+        o = o || {}; box = typeof box === 'string' ? document.querySelector(box) : box;
+        if (!R.on || !box) return null;
+        var old = box.querySelector('.k-rec-cheer'); if (old) old.remove();
+        var c = document.createElement('div'), ms = o.ms || 2400;
+        c.className = 'k-rec-cheer'; c.setAttribute('aria-hidden', 'true');
+        if (o.pose && o.pose !== 'clap') c.setAttribute('data-pose', o.pose);
+        c.style.setProperty('--k-rec-cheer-ms', ms + 'ms');
+        c.appendChild(document.createElement('i'));
+        if (o.say) { var b = document.createElement('b'); b.textContent = o.say; c.appendChild(b); }
+        box.appendChild(c);
+        setTimeout(function () { if (c.parentNode) c.remove(); }, ms);
+        return c;
+      },
+      end: function (box, o) {
+        o = o || {}; box = typeof box === 'string' ? document.querySelector(box) : box;
+        if (!R.on || !box) return null;
+        var old = box.querySelector('.k-rec-end'); if (old) old.remove();
+        var e = document.createElement('div');
+        e.className = 'k-rec-end'; e.setAttribute('role', 'button'); e.setAttribute('aria-label', '閉じる');
+        e.appendChild(document.createElement('i'));
+        var b = document.createElement('b'); b.textContent = o.name || document.title.split(/[｜|]/)[0]; e.appendChild(b);
+        if (o.sub) { var s = document.createElement('span'); s.textContent = o.sub; e.appendChild(s); }
+        var u = document.createElement('u'); u.textContent = o.url || location.host; e.appendChild(u);
+        var sm = document.createElement('small'); sm.textContent = o.note || '無料・会員登録なし・スマホ1台で'; e.appendChild(sm);  // 英語版は note で差し替える
+        e.addEventListener('click', function () { e.remove(); });
+        box.appendChild(e);
+        return e;
+      },
+      kb: function () {
+        var vv = window.visualViewport, h = 0;
+        if (vv) h = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+        root.style.setProperty('--k-rec-kb', h + 'px');
+        return h;
+      }
+    };
+    if (!R.on) return;
+    root.setAttribute('data-k-rec', '');
+    if (R.guide) root.setAttribute('data-k-rec-guide', '');
+    R.ga();
+    if (window.visualViewport) { visualViewport.addEventListener('resize', R.kb); visualViewport.addEventListener('scroll', R.kb); }
+    var wire = function () {
+      R.kb();
+      var bgs = document.querySelectorAll('.k-rec-stage[data-rec-bg]');
+      for (var j = 0; j < bgs.length; j++) bgs[j].style.setProperty('--k-rec-bg', 'url("' + new URL(bgs[j].getAttribute('data-rec-bg'), location.href).href + '")');  // css の url() は kit.css からの相対になるので、ページからの絶対URLにして渡す
+      var ex = document.querySelectorAll('a.k-rec-exit');
+      for (var i = 0; i < ex.length; i++) ex[i].setAttribute('href', R.exitUrl());
+      if (R.guide) {
+        var st = document.querySelector('.k-rec-stage');
+        if (st && !st.querySelector('.k-rec-guide')) {
+          var g = document.createElement('div'); g.className = 'k-rec-guide'; g.setAttribute('aria-hidden', 'true');
+          g.innerHTML = '<i class="t"></i><i class="b"></i><i class="r"></i>';
+          st.appendChild(g);
+        }
+      }
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
   }
 
   /* ===== 配信の土台（2026-10-21〜） =====
@@ -336,13 +472,14 @@
     var ST = K.stream = {
       key: 'k-stream', on: false,
       can: function () { return !!window.__kkpTest || !!(window.matchMedia && matchMedia('(min-width:768px)').matches); },
-      noAds: function () { return ST.on || !!window.__kkpTest; },
+      noAds: function () { return ST.on || !!window.__kkpTest || !!(K.rec && K.rec.on); },
       init: function (o) {
         o = o || {}; if (o.key) ST.key = o.key;
         var q = location.search;
         if (/[?&]mode=normal\b/.test(q)) ls.del(ST.key);
         else if (/[?&]mode=stream\b/.test(q) && ST.can()) ls.set(ST.key, '1');
-        ST.on = ST.can() && ls.get(ST.key) === '1';
+        // 録画モード（?rec=1）の間は配信モードに入らない（覚えた配信モードは消さない）
+        ST.on = ST.can() && ls.get(ST.key) === '1' && !(K.rec && K.rec.on);
         if (ST.on) {
           root.setAttribute('data-k-stream', '');
           try { history.scrollRestoration = 'manual'; } catch (e) {}
