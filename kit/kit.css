@@ -186,6 +186,13 @@ a.k-card:hover h3,a.k-card:focus-visible h3{text-decoration:underline;text-decor
 .kkp-ad-label{font-size:12px;color:var(--k-text-2);letter-spacing:.04em;margin:0 0 6px;line-height:1}
 .kkp-ad ins.adsbygoogle{display:block;width:300px;height:250px;margin:0 auto}
 @media(min-width:768px){.kkp-ad{min-height:318px}.kkp-ad ins.adsbygoogle{width:336px;height:280px}}
+/* 埋まらなかった枠（AdSense が ins に data-ad-status="unfilled"／"unfill-optimized" を付ける）は「広告」の文字と空白を消す（2026-12-11 ユーザー承認「16 A」）
+   - 読み込み中は今までどおり高さを確保（ガタつき防止）。unfilled が付いた時だけ畳む。filled・未 push（status なし）は変わらない
+   - :has が効かない古いブラウザは ins だけ消え、文字と枠の高さは今のまま（今より悪くならない）
+   - 本文の途中に置いた枠で畳むと下が上がって困る所は .kkp-ad-keep を足す（高さは残し、文字だけ消す） */
+.kkp-ad ins.adsbygoogle[data-ad-status^="unfill"]{display:none!important}
+.kkp-ad:has(ins.adsbygoogle[data-ad-status^="unfill"]) .kkp-ad-label{display:none!important}
+.kkp-ad:not(.kkp-ad-keep):has(ins.adsbygoogle[data-ad-status^="unfill"]){min-height:0!important;margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important;border:0!important}
 
 /* ---------- 動き（巻物が開く・判子が押される）。押したときは静かに沈むだけ（墨の粒は 2026-10-20 にやめた） ---------- */
 @keyframes k-unroll{from{clip-path:inset(0 46% 0 46%)}to{clip-path:inset(0 0 0 0)}}
