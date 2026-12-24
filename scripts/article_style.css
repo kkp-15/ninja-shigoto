@@ -151,3 +151,17 @@ article h2{background:none;border:0;border-bottom:var(--k-bw-s) solid var(--k-su
 /* 読みやすさ 2026-10-21（字14px以上・明暗差4.5:1以上） */
 .cta a{color:var(--k-sumi)}
 /* /読みやすさ */
+/* 冒頭の絵（内容に合わせて新しく作ったもの。文字は入れない） */
+.lead-pic{margin:0 0 18px;}
+.lead-pic img{display:block;width:100%;max-width:560px;height:auto;border-radius:10px;}
+/* 日付で答える道具（失業保険の記事） */
+.when{background:#fff;border:var(--k-bw-s) solid var(--k-sumi);border-radius:var(--k-r);padding:14px 16px;margin:0 0 20px;}
+.when h2{margin-top:0;}
+.when label,.when legend{display:block;font-weight:700;margin:0 0 4px;padding:0;}
+.when input[type=date]{font:inherit;font-size:17px;min-height:48px;width:100%;max-width:260px;padding:6px 10px;border:1px solid #8a7f6c;border-radius:8px;background:#fff;color:inherit;}
+.when fieldset{border:0;margin:12px 0 0;padding:0;}
+.when fieldset label{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500;margin:0;}
+.when input[type=radio]{width:20px;height:20px;flex:none;}
+.when .ans{margin:12px 0 6px;font-weight:700;}
+.when .ans b{display:block;font-size:26px;line-height:1.4;color:var(--accent);}
+.when ol{margin:6px 0 8px;padding-left:1.4em;}
